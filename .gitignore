@@ -3,3 +3,10 @@ __pycache__/
 *.pyc
 .venv/
 index/
+indexes/*
+!indexes/.gitkeep
+.cache/
+predictions.jsonl
+*.predictions.jsonl
+my_tickets.jsonl
+.pytest_cache/

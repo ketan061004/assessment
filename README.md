@@ -1,3 +1,89 @@
+# AI Support Ticket Assistant — implementation setup
+
+Python 3.10+ is required by the assignment; this implementation was tested on
+Windows 11 with Python 3.13.14. The original assignment instructions follow this
+setup section unchanged. Detailed implementation notes are in
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+
+## Install
+
+From a fresh clone in PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+```
+
+On Linux/macOS activate with `source .venv/bin/activate`. Runtime dependencies are
+pinned in `requirements.txt`: OpenAI, python-dotenv, Pydantic, Sentence Transformers,
+FAISS CPU, rank-bm25 and NumPy. `requirements-dev.txt` additionally installs pytest.
+
+Edit `.env` locally and set `OPENAI_API_KEY` and `OPENAI_MODEL` to your API project
+key and an available model. The tested configuration uses `gpt-6.3-astra`; its
+documented token prices are configured by default. For another model, configure
+all three `LLM_*_USD_PER_MILLION` settings from `.env.example`. Never commit `.env`.
+OpenAI requests may incur charges. Indexing and tests do not need an API key.
+
+## Run
+
+```powershell
+python -m solution check-data
+python -m solution index --tickets data/tickets/past_tickets.json
+python -m scripts.prepare_inputs --out my_tickets.jsonl
+python -m solution predict --input my_tickets.jsonl --output predictions.jsonl
+python -m solution evaluate --gold data/tickets/practice_tickets.json --out submission/metrics.json --candidate-name "Your Name"
+python -m solution view --predictions predictions.jsonl --ticket-id T-20001 --role client
+python -m solution view --predictions predictions.jsonl --ticket-id T-20001 --role developer --user dev_17 --assigned-to dev_17
+```
+
+The first index build downloads `sentence-transformers/all-MiniLM-L6-v2` into
+`.cache/huggingface/` and writes generated files to `indexes/`. Later runs reuse
+the model. Once cached, `$env:HF_HUB_OFFLINE='1'` disables model-network checks.
+Practice inputs and labels are kept outside the retrieval knowledge base.
+
+Predictions are confidential internal records and may contain developer repairs.
+Only use `view` for role-filtered output. Identity and assignment options are
+trusted operator inputs; a hosted application must supply authenticated values.
+No ticket text or model instruction grants viewer permissions.
+
+## Test and validate
+
+```powershell
+python -m pytest -v
+python validation/validate_submission.py --submission submission/
+python validation/validate_submission.py --submission submission/ --predictions predictions.jsonl
+```
+
+Tests cover loading, retrieval, confidence, costs, evaluation, per-ticket failures,
+CLI commands, prompt injection and assigned/unassigned developer access. Model
+and API behavior are mocked in automated tests; optional live checks are
+`python -m scripts.check_llm` and `python -m scripts.benchmark`.
+
+Complete `submission/report.md` yourself, following `docs/REPORT.md` and
+`submission_templates/report.md`. AI must not write or edit the report. Final
+submission validation cannot print `OK` until your independently written report
+is present and valid. The submission directory must contain exactly that report
+and the generated `metrics.json`.
+
+## Current measured limitations
+
+The live OpenAI endpoint returned HTTP 429 during evaluation. The committed
+metrics describe 20 fallback predictions, not successful LLM answers: solvability
+0.9000, clarity F1 0.4615, technical routing F1 0.0000 and generated citation hit
+rate 0.0000. Recorded average cost is 0.0000, with billing unknown for the failed
+request; this is not evidence of free successful processing. Rerun evaluation
+after resolving API access/limits and replace the candidate name using the option
+above. Successful end-to-end latency remains unverified.
+
+Retrieval-only practice coverage improved from 12/15 to 15/15 eligible tickets;
+bounded query-vector caching improved the measured repeated-query workload by
+about 15x. These results do not establish held-out generalization or generated
+answer quality. See the development documentation for measurement scope.
+
+---
+
 # Intern Assignment: AI Support Ticket Assistant
 
 > ## Important: report writing rules

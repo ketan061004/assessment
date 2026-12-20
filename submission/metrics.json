@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "candidate_name": "Candidate",
+  "dataset": "practice_tickets.json",
+  "n_tickets": 20,
+  "metrics": {
+    "solvability_accuracy": 0.9,
+    "clarity_f1": 0.4615,
+    "technical_routing_f1": 0.0,
+    "citation_hit_rate": 0.0,
+    "avg_cost_usd_per_ticket": 0.0
+  }
+}
